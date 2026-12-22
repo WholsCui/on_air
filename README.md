@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-> **当前发布状态**：**2.2.7（正式版）**。把 config / prompts / holidays / update / time / chat_ids 六个模块整体迁到 TypeScript（`ts/packages/on_air_neo/` → 编译到 `src/packages/on_air_neo/`）；修掉「重装包后旧面板仍派发 → JsEngine already destroyed」的连串报错（缩短 onLoad 轮询 + 友好提示）。
+> **当前发布状态**：**2.2.8（正式版）**。把 config / prompts / holidays / update / time / chat_ids 六个模块整体迁到 TypeScript（`ts/packages/on_air_neo/` → 编译到 `src/packages/on_air_neo/`）；修掉「重装包后旧面板仍派发 → JsEngine already destroyed」的连串报错（缩短 onLoad 轮询 + 友好提示）。
 >
 > 2.2.6 修复目标对话绑定后控制台仍显示「只用当前对话」、面板点选对话/免打扰开关保存时报「Unknown tool parameter」、以及 `update_formula` 返回字段缺项的问题；`chat_ids` 成为唯一真值，`chat_id` 仅作兼容别名。
 >

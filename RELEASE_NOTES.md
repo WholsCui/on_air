@@ -1,3 +1,12 @@
+# 随机上线 2.2.8（正式版）
+修工作流模板（on_air_workflow_market.json）的字段类型问题。
+## 本次修复
+- **节点补 `type` 字段**：10 个节点原先只有 `__type`（kotlinx 判别器），宿主某些解析路径（StandardWorkflowTools.parseNode）先读 `type`；现已显式补 `trigger` / `execute` / `extract` / `condition`。
+- **`triggerConfig` 值全部转字符串**：`interval_ms: 60000`、`repeat: true`、`enabled: true` 原来是数字/布尔，而宿主 `TriggerNode.triggerConfig` 是 `Map<String, String>`，模板导入用的 kotlinx.serialization 默认严格解析 → 「从模板新建」会直接解码失败。现已统一写 `"60000"` / `"true"`。
+- 新增 `test/validate_workflow.js`：校验 node.type、triggerConfig 类型、`__type` 一致性、连线端点存在。
+
+---
+
 # 随机上线 2.2.7（正式版）
 把 JS 模块整体迁到 TypeScript，并修掉重装包后的引擎报错。
 ## 本次更新
