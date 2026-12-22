@@ -32,12 +32,17 @@ async function resolveRoleCardId(name) {
 }
 
 // 目标对话：chat_ids 非空=逐个指定对话发送；空=当前对话
+// v2.2.6：兼容旧数据——chat_ids 为空时回落 chat_id（两套字段由 chat_ids.js 统一维护）
 function targetChatIds(formula) {
     var arr = (formula && Array.isArray(formula.chat_ids)) ? formula.chat_ids : [];
     var out = [];
     for (var i = 0; i < arr.length; i++) {
         var id = String(arr[i] || "").trim();
         if (id && out.indexOf(id) === -1) out.push(id);
+    }
+    if (!out.length && formula && formula.chat_id) {
+        var single = String(formula.chat_id).trim();
+        if (single) out.push(single);
     }
     return out;
 }

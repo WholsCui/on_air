@@ -82,6 +82,15 @@ METADATA
                  { "name": "awake_mode", "type": "string", "description": "话术模式：default=唤醒AI自己发挥(带上下文) / custom=用本地自定义话术库", "required": false },
                  { "name": "max_wake_stops", "type": "number", "description": "连续命中主动消息停止上限(默认5；装有温柔巡检时可改为4给温柔巡检让位)", "required": false },
                  { "name": "character_card_name", "type": "string", "description": "角色卡名字：唤醒时按名字定位角色卡（留空=跟随当前对话绑定的角色卡）", "required": false },
+                 { "name": "chat_id", "type": "string", "description": "目标对话ID（兼容旧字段，等同于 chat_ids 的单值写法；传空字符串则清空目标对话）", "required": false },
+                 { "name": "chat_ids", "type": "array", "description": "目标对话ID列表（数组；空数组=只用当前对话；传JSON数组字符串也兼容）", "required": false },
+                 { "name": "quiet_enabled", "type": "boolean", "description": "静默总开关：true=启用静默时段（免打扰）", "required": false },
+                 { "name": "quiet_day_enabled", "type": "boolean", "description": "白天段静默独立开关：true=白天段生效", "required": false },
+                 { "name": "quiet_night_enabled", "type": "boolean", "description": "夜间段静默独立开关：true=夜间段生效", "required": false },
+                 { "name": "quiet_day_start", "type": "string", "description": "白天段开始 HH:MM（如 09:00）", "required": false },
+                 { "name": "quiet_day_end", "type": "string", "description": "白天段结束 HH:MM（如 18:00）", "required": false },
+                 { "name": "quiet_night_start", "type": "string", "description": "夜间段开始 HH:MM（如 22:00）", "required": false },
+                 { "name": "quiet_night_end", "type": "string", "description": "夜间段结束 HH:MM（如 09:00，支持跨天）", "required": false },
                   { "name": "quiet_dates", "type": "string", "description": "全天静默日映射(json字符串，如 {\"2026-08-18\":\"full\"})：任意日期都可点选为全天静默(硬静默不因设备活动解除)", "required": false },
                   { "name": "school_day_auto_quiet", "type": "boolean", "description": "上学日自动静默：true=普通日(非节假日、非周六周日、学生模式下非寒暑假)自动全天硬静默", "required": false },
                   { "name": "student_mode", "type": "boolean", "description": "学生模式：true=寒暑假算特殊日(保持彩色)；false=成年人模式，寒暑假按普通日处理", "required": false },
@@ -225,6 +234,11 @@ var CFG = require("./on_air_config.js");
 var FIELD_SPEC = CFG.FIELD_SPEC;
 var specKeysOfGroup = CFG.specKeysOfGroup;
 var DEFAULT_FORMULA = CFG.DEFAULT_FORMULA;
+// ============ v2.2.6：目标对话字段归一化（tsc 编译产物 chat_ids.js）============
+var CID = require("./chat_ids.js");
+var effectiveChatIds = CID.effectiveChatIds;
+var syncChatFields = CID.syncChatFields;
+var setChatIds = CID.setChatIds;
 
 // ============ 时间工具：本地时间 ============
 function localTime() {
@@ -456,11 +470,12 @@ async function loadFormula() {
     if (typeof out.holiday_fetch_date !== "string") out.holiday_fetch_date = "";
     // chat_id 自动填充：公式里未配置目标对话时，探测当前窗口对话ID并回填持久化（免手动配置）。
     // 公式里已有 chat_id 时优先使用配置值，不覆盖。
-    if (!out.chat_id || !String(out.chat_id).trim()) {
+    // v2.2.6：先做 chat_ids/chat_id 归一化（唯一真值 chat_ids），旧数据只有 chat_id 也能自动补全 chat_ids
+    syncChatFields(out);
+    if (!out.chat_id) {
         var autoChatId = detectCurrentChatId();
         if (autoChatId) {
-            out.chat_id = autoChatId;
-            out.chat_id_source = "auto";
+            setChatIds(out, [autoChatId], "auto");
             // 回填持久化：下次加载直接命中，面板/公式里也能看到
             try {
                 var __cp = {};
@@ -1141,6 +1156,48 @@ exports.reset_cooldown = async function (params) {
 };
 
 // update_formula：更新公式参数
+// ===== v2.2.6：get_formula / update_formula 共用的返回拼装（保证两边字段一致）=====
+function buildFormulaData(formula) {
+    var data = {};
+    var keys = [];
+    for (var kk in FIELD_SPEC) keys.push(kk);
+    keys.sort(function (x, y) { return (FIELD_SPEC[x].order || 0) - (FIELD_SPEC[y].order || 0); });
+    for (var i = 0; i < keys.length; i++) {
+        var key = keys[i];
+        var sp = FIELD_SPEC[key];
+        if (sp.type === "internal") continue;           // 内部字段另行拼装
+        if (sp.type === "prompt") {                     // 提示词：空/非字符串自动回落默认
+            data[key] = pickPrompt(formula, key);
+            continue;
+        }
+        if (sp.type === "tiers") {                      // 档位话术库：空则回落默认
+            data[key] = (Array.isArray(formula[key]) && formula[key].length) ? formula[key] : DEFAULT_FORMULA[key];
+            continue;
+        }
+        var v = formula[key];
+        if (v === undefined || v === null) v = DEFAULT_FORMULA[key];  // 默认值兜底
+        data[key] = v;
+    }
+    // ---- 内部字段（保持原语义）----
+    data.chat_id = formula.chat_id;
+    data.chat_ids = (Array.isArray(formula.chat_ids)) ? formula.chat_ids : [];
+    data.chat_id_source = formula.chat_id_source || "";
+    data.prompt_customized = (function () {
+        var m = {};
+        for (var pci = 0; pci < PROMPT_KEYS.length; pci++) {
+            var pck = PROMPT_KEYS[pci];
+            m[pck] = !!((formula._provided || {})[pck] && typeof formula[pck] === "string" && formula[pck].trim() !== "");
+        }
+        m.jealousy_tiers = !!((formula._provided || {}).jealousy_tiers && Array.isArray(formula.jealousy_tiers) && formula.jealousy_tiers.length);
+        m.awake_messages = !!((formula._provided || {}).awake_messages && Array.isArray(formula.awake_messages) && formula.awake_messages.length);
+        return m;
+    })();
+    data.quiet_suggest = formula.quiet_suggest || null;
+    data.holiday_dates = formula.holiday_dates;
+    data.holiday_fetch_date = formula.holiday_fetch_date;
+    return data;
+}
+
 // ===== v2.1.0：按 FIELD_SPEC 做类型校验/转换（已拆到 on_air_config.js）=====
 var validateBySpec = CFG.validateBySpec;
 
@@ -1188,28 +1245,25 @@ exports.update_formula = async function (params) {
         patch.max_wake_stops = mws;
     }
     if (params.chat_id !== undefined) {
-        // 允许手动固定目标对话ID；传空字符串则清空，下次加载会重新自动探测当前窗口
-        patch.chat_id = String(params.chat_id).trim();
+        // v2.2.6：chat_id 只是 chat_ids[0] 的兼容别名；传空字符串则清空目标对话
+        var oneChatId = String(params.chat_id === null ? "" : params.chat_id).trim();
+        patch.chat_ids = oneChatId ? [oneChatId] : [];
+        patch.chat_id = oneChatId;
+        patch.chat_id_source = oneChatId ? "manual" : "auto";
     }
     if (params.character_card_name !== undefined) {
         // 角色卡名字：唤醒时按名字定位角色卡；留空=跟随当前对话绑定的角色卡
         patch.character_card_name = String(params.character_card_name).trim();
     }
     if (params.chat_ids !== undefined) {
-        // 目标对话列表：空数组=当前对话；多个对话会各发一条主动消息
-        var cids = params.chat_ids;
-        if (typeof cids === "string") {
-            cids = String(cids).trim();
-            if (!cids) cids = [];
-            else { try { cids = JSON.parse(cids); } catch (e) { cids = [cids]; } }
+        // 目标对话列表（唯一真值）：空数组=当前对话；多个对话会各发一条主动消息
+        if (!Array.isArray(params.chat_ids) && typeof params.chat_ids !== "string") {
+            complete({ success: false, message: "chat_ids 需要是数组或JSON数组字符串" }); return;
         }
-        if (!Array.isArray(cids)) { complete({ success: false, message: "chat_ids 需要是数组或JSON数组字符串" }); return; }
-        var cleanIds = [];
-        for (var ci2 = 0; ci2 < cids.length; ci2++) {
-            var one = String(cids[ci2] || "").trim();
-            if (one && cleanIds.indexOf(one) === -1) cleanIds.push(one);
-        }
+        var cleanIds = CID.cleanChatIds(params.chat_ids);
         patch.chat_ids = cleanIds;
+        patch.chat_id = cleanIds.length ? cleanIds[0] : "";
+        patch.chat_id_source = cleanIds.length ? "manual" : "auto";
     }
     if (params.awake_messages !== undefined) {
         var am = params.awake_messages;
@@ -1353,56 +1407,23 @@ exports.update_formula = async function (params) {
     var k;
     for (k in formula) merged[k] = formula[k];
     for (k in patch) merged[k] = patch[k];
+    // v2.2.6：保存前把 chat_ids / chat_id 再对齐一次，避免两套字段被写岔
+    syncChatFields(merged);
     await saveFormula(merged);
     notifyUser("已保存：" + Object.keys(patch).join("、"));
     complete({
         success: true,
         message: "公式参数已更新",
-        data: { a: merged.a, b: merged.b, c: merged.c, idle_threshold_minutes: merged.idle_threshold_minutes, cooldown_minutes: merged.cooldown_minutes, send_mode: merged.send_mode, max_wake_stops: merged.max_wake_stops, character_card_name: merged.character_card_name || "", chat_ids: Array.isArray(merged.chat_ids) ? merged.chat_ids : [], awake_messages: merged.awake_messages, quiet_enabled: merged.quiet_enabled, quiet_day_start: merged.quiet_day_start, quiet_day_end: merged.quiet_day_end, quiet_night_start: merged.quiet_night_start, quiet_night_end: merged.quiet_night_end, quiet_dates: merged.quiet_dates, school_day_auto_quiet: merged.school_day_auto_quiet, student_mode: merged.student_mode, date_quiet_enabled: merged.date_quiet_enabled }
+        // v2.2.6：返回字段与 get_formula 完全一致（同一拼装函数），修复保存后前端读不到新状态
+        data: buildFormulaData(merged)
     });
 };
 
 // get_formula：读取当前公式参数
 exports.get_formula = async function (params) {
     var formula = await loadFormula();
-    // ===== v2.1.0：按 FIELD_SPEC 遍历生成（新增字段无需再手写返回）=====
-    var data = {};
-    var keys = [];
-    for (var kk in FIELD_SPEC) keys.push(kk);
-    keys.sort(function (x, y) { return (FIELD_SPEC[x].order || 0) - (FIELD_SPEC[y].order || 0); });
-    for (var i = 0; i < keys.length; i++) {
-        var key = keys[i];
-        var sp = FIELD_SPEC[key];
-        if (sp.type === "internal") continue;           // 内部字段另行拼装
-        if (sp.type === "prompt") {                     // 提示词：空/非字符串自动回落默认
-            data[key] = pickPrompt(formula, key);
-            continue;
-        }
-        if (sp.type === "tiers") {                      // 档位话术库：空则回落默认
-            data[key] = (Array.isArray(formula[key]) && formula[key].length) ? formula[key] : DEFAULT_FORMULA[key];
-            continue;
-        }
-        var v = formula[key];
-        if (v === undefined || v === null) v = DEFAULT_FORMULA[key];  // 默认值兜底
-        data[key] = v;
-    }
-    // ---- 内部字段（保持原语义）----
-    data.chat_id = formula.chat_id;
-    data.chat_ids = (Array.isArray(formula.chat_ids)) ? formula.chat_ids : [];
-    data.chat_id_source = formula.chat_id_source || "";
-    data.prompt_customized = (function () {
-        var m = {};
-        for (var pci = 0; pci < PROMPT_KEYS.length; pci++) {
-            var pck = PROMPT_KEYS[pci];
-            m[pck] = !!((formula._provided || {})[pck] && typeof formula[pck] === "string" && formula[pck].trim() !== "");
-        }
-        m.jealousy_tiers = !!((formula._provided || {}).jealousy_tiers && Array.isArray(formula.jealousy_tiers) && formula.jealousy_tiers.length);
-        m.awake_messages = !!((formula._provided || {}).awake_messages && Array.isArray(formula.awake_messages) && formula.awake_messages.length);
-        return m;
-    })();
-    data.quiet_suggest = formula.quiet_suggest || null;
-    data.holiday_dates = formula.holiday_dates;
-    data.holiday_fetch_date = formula.holiday_fetch_date;
+    // ===== v2.2.6：与 update_formula 共用 buildFormulaData，字段始终一致 =====
+    var data = buildFormulaData(formula);
     complete({ success: true, message: "公式读取成功", data: data });
 };
 
@@ -1493,7 +1514,8 @@ exports.suggest_quiet = async function (params) {
     }
     if (chatId && chatId !== formula.chat_id) {
         // 选择了新的聊天记录：一并保存为插件目标对话，静默检测/唤醒等也统一用该对话
-        formula.chat_id = chatId;
+        // v2.2.6：chat_ids 才是真值，必须两套字段一起写，并把来源标为 manual
+        setChatIds(formula, [chatId], "manual");
         await saveFormula(formula);
     }
     var stats = await collectUserHourStats(formula, chatId || formula.chat_id);
@@ -1608,12 +1630,13 @@ exports.link_agent = async function (params) {
         return;
     }
     var formula = await loadFormula();
-    formula.chat_id = chat.id;
+    // v2.2.6：写 chat_ids + chat_id，并把来源标为 manual（面板靠 chat_id_source 渲染）
+    setChatIds(formula, [chat.id], "manual");
     await saveFormula(formula);
     complete({
         success: true,
         message: "已选中对话「" + chat.title + "」，聊天ID：" + chat.id,
-        data: { chat_id: chat.id, title: chat.title }
+        data: { chat_id: chat.id, chat_ids: [chat.id], chat_id_source: "manual", title: chat.title }
     });
 };
 
@@ -1965,7 +1988,7 @@ exports.api_docs = async function (params) {
             { name: "manual_awake", zh: "手动触发一次主动唤醒消息", params: [], returns: "data: {hit, message, cooldown_until}", example: "on_air:manual_awake" },
             { name: "coax", zh: "安抚/重置计数：复位x、未命中与嫉妒计数并联动温柔巡检回落", params: [], returns: "data: {x, miss_count, jealousy_count, jealousy_stopped, gentle_jealousy}", example: "on_air:coax" },
             { name: "reset_cooldown", zh: "重置/设置冷却", params: [{ name: "minutes", type: "number", required: true, desc: ">0 设 N 分钟后结束；<=0 立即清除" }], returns: "data: {cooldown_until}", example: "on_air:reset_cooldown {minutes:0}" },
-            { name: "update_formula", zh: "更新公式与配置参数", params: [{ name: "a/b/c", type: "number", required: false }, { name: "idle_threshold_minutes", type: "number", required: false }, { name: "cooldown_minutes", type: "number", required: false }, { name: "awake_messages", type: "string(json数组)", required: false }, { name: "send_mode", type: "string(A1/A2)", required: false }, { name: "awake_mode", type: "string(default/custom)", required: false }, { name: "max_wake_stops", type: "number", required: false }, { name: "character_card_name", type: "string", required: false }, { name: "quiet_enabled", type: "boolean", required: false, desc: "静默总开关，true=免打扰" }, { name: "quiet_day_start", type: "string(HH:MM)", required: false, desc: "白天段开始，如 09:00" }, { name: "quiet_day_end", type: "string(HH:MM)", required: false, desc: "白天段结束，如 18:00" }, { name: "quiet_night_start", type: "string(HH:MM)", required: false, desc: "夜间段开始，如 22:00" }, { name: "quiet_night_end", type: "string(HH:MM)", required: false, desc: "夜间段结束，如 09:00，支持跨天" }], returns: "data: {formula}", example: "on_air:update_formula {a:0.007,b:0.0000006,c:3.15}" },
+            { name: "update_formula", zh: "更新公式与配置参数", params: [{ name: "a/b/c", type: "number", required: false }, { name: "idle_threshold_minutes", type: "number", required: false }, { name: "cooldown_minutes", type: "number", required: false }, { name: "awake_messages", type: "string(json数组)", required: false }, { name: "send_mode", type: "string(A1/A2)", required: false }, { name: "awake_mode", type: "string(default/custom)", required: false }, { name: "max_wake_stops", type: "number", required: false }, { name: "character_card_name", type: "string", required: false }, { name: "chat_id", type: "string", required: false, desc: "目标对话ID（兼容旧字段；等同 chat_ids 单值）" }, { name: "chat_ids", type: "array", required: false, desc: "目标对话ID列表，空数组=只用当前对话" }, { name: "quiet_enabled", type: "boolean", required: false, desc: "静默总开关，true=免打扰" }, { name: "quiet_day_enabled", type: "boolean", required: false, desc: "白天段独立开关" }, { name: "quiet_night_enabled", type: "boolean", required: false, desc: "夜间段独立开关" }, { name: "quiet_day_start", type: "string(HH:MM)", required: false, desc: "白天段开始，如 09:00" }, { name: "quiet_day_end", type: "string(HH:MM)", required: false, desc: "白天段结束，如 18:00" }, { name: "quiet_night_start", type: "string(HH:MM)", required: false, desc: "夜间段开始，如 22:00" }, { name: "quiet_night_end", type: "string(HH:MM)", required: false, desc: "夜间段结束，如 09:00，支持跨天" }], returns: "data: {与 get_formula 完全相同的字段集合}", example: "on_air:update_formula {a:0.007,b:0.0000006,c:3.15}" },
             { name: "get_formula", zh: "读取当前公式与配置", params: [], returns: "data: {a, b, c, idle_threshold_minutes, cooldown_minutes, send_mode, awake_mode, max_wake_stops, character_card_name, quiet_enabled, quiet_day_start, quiet_day_end, quiet_night_start, quiet_night_end, quiet_suggest}", example: "on_air:get_formula" },
              { name: "suggest_quiet", zh: "AI/本地算法结合时间与用户习惯总结静默时间建议（白天段+夜间段，可显示、可一键应用）。可传 chat_name（对话名字）或 chat_id 指定要分析的聊天记录，只读消息时间不读内容", params: [{ name: "apply", type: "boolean", required: false, desc: "true=直接应用建议并开启静默，默认false仅生成建议" }, { name: "chat_name", type: "string", required: false, desc: "对话名字，按名字反查对话（优先于 chat_id）" }, { name: "chat_id", type: "string", required: false, desc: "要分析的聊天记录所在对话ID（没传名字时用）" }], returns: "data: {suggestion{day_start,day_end,night_start,night_end,reason,source,generated_at,sample_count,chat_id}, applied, source, chat_id, hour_stats[], peak_hour, sample_count}", example: "on_air:suggest_quiet {chat_name:'猫娘', apply:true}" },
             { name: "link_agent", zh: "按对话名字反查对话ID并保存为目标对话（不发送任何消息）", params: [{ name: "chat_name", type: "string", required: true, desc: "对话的名字（如：猫娘）" }], returns: "data: {chat_id, title}", example: "on_air:link_agent {chat_name:'猫娘'}" },

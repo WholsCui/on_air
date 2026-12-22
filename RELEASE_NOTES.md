@@ -1,3 +1,14 @@
+# 随机上线 2.2.6（正式版）
+修复面板与控制台显示/保存不一致的问题。
+## 本次修复
+- **目标对话绑定后仍显示「只用当前对话」**：`link_agent` / `suggest_quiet` 只写 `chat_id`，面板却只读 `chat_ids`。现在 `chat_ids` 为唯一真值，`chat_id` 始终等于 `chat_ids[0]`，两套字段一起写。
+- **保存时报 `Unknown tool parameter`**：`update_formula` 的工具参数声明缺 `chat_ids`、`chat_id`、`quiet_enabled`、`quiet_day_enabled`、`quiet_night_enabled` 及时段字段，宿主按白名单过滤直接拒绝。现已补齐，并加测试防止 UI 调用的字段再漏声明。
+- **`chat_id_source` 未更新**：`link_agent` / `suggest_quiet` 写入后补标 `manual`，面板不再按 auto 渲染。
+- **`update_formula` 返回字段不全**：改为与 `get_formula` 共用 `buildFormulaData`，保存后前端能立刻读到新状态（含 `quiet_day_enabled` 等）。
+- **工具链**：新增 `ts/packages/chat_ids.ts`（tsc 编译到 `src/packages/chat_ids.js`）、`tsconfig.json`、`test/run.js`（11 项回归测试）、`package.json`。
+
+---
+
 # 随机上线 2.2.5（正式版）
 
 > 市场在架版本为 2.0.0，本次直接跨越 2.1 / 2.2 两条版本线，下面按版本说明都改了什么。

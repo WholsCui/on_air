@@ -2,3 +2,9 @@
 formula.json
 state.json
 PLAN.md
+
+# 依赖与本地缓存
+node_modules/
+
+# 本地备份
+.backup/

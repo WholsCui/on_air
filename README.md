@@ -2,7 +2,9 @@
 
 [English](README.en.md)
 
-> **当前发布状态**：**2.2.5（正式版）**。本版无功能变化，只为上架市场：统一版本声明格式、移除包内一段误带的来源标记（市场判定为「仓库内容不合规」）。顺带修复配置文件原子写入与版本比较的预发布后缀处理。
+> **当前发布状态**：**2.2.6（正式版）**。修复目标对话绑定后控制台仍显示「只用当前对话」、面板点选对话/免打扰开关保存时报「Unknown tool parameter」、以及 `update_formula` 返回字段缺项的问题；`chat_ids` 成为唯一真值，`chat_id` 仅作兼容别名。
+>
+> 2.2.5 无功能变化，只为上架市场：统一版本声明格式、移除包内一段误带的来源标记（市场判定为「仓库内容不合规」）。顺带修复配置文件原子写入与版本比较的预发布后缀处理。
 >
 > 2.2.3 让唤醒「结合当前场景」——话术库从 5 条扩到 29 条并按场景分组，唤醒提示词带上当前时间与场景，AI 会先判断自己正在做什么再开口；手动唤醒也会联动温柔巡检的醋意值。
 >
@@ -54,9 +56,21 @@ src/
   main.js                          # 入口
   manifest.json                    # 工具包清单
   packages/on_air.js               # 核心逻辑（工具实现）
+  packages/chat_ids.js             # 目标对话字段归一化（由 ts/packages/chat_ids.ts 编译）
   ui/xy_panel.ui.js                # 侧边栏面板（另有 params/prompt/quiet/dates/console 五个子页）
   resources/on_air_workflow_market.json  # 工作流模板
+ts/packages/chat_ids.ts            # TypeScript 源（v2.2.6 起）
+tsconfig.json                      # tsc 配置：ts/ → src/
+test/run.js                        # 回归测试（node test/run.js）
 formula.example.json               # 配置示例（复制为 formula.json 使用）
+```
+
+构建与测试：
+
+```
+npm install
+npm run build   # tsc -p tsconfig.json，把 ts/ 编译到 src/
+npm test        # node test/run.js
 ```
 
 ## 安装
@@ -77,6 +91,8 @@ formula.example.json               # 配置示例（复制为 formula.json 使�
 | send_mode | 仅支持 A1/A2，均走对话内唤醒、只落正文 |
 | max_wake_stops | 连续命中主动消息停止上限 |
 | character_card_name | 唤醒时按名字定位的角色卡；留空跟随当前对话 |
+| chat_ids | 目标对话 ID 列表（唯一真值；空=只用当前对话；可多选） |
+| chat_id | 兼容旧字段，始终等于 `chat_ids[0]` |
 | awake_messages | 自定义话术库（每行一句） |
 | quiet_enabled | 静默总开关（时段静默） |
 | quiet_day_enabled / quiet_night_enabled | 白天段 / 夜间段独立开关 |
