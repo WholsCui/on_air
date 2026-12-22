@@ -1,29 +1,19 @@
-# 随机上线 2.2.8（正式版）
-修工作流模板（on_air_workflow_market.json）的字段类型问题。
-## 本次修复
-- **节点补 `type` 字段**：10 个节点原先只有 `__type`（kotlinx 判别器），宿主某些解析路径（StandardWorkflowTools.parseNode）先读 `type`；现已显式补 `trigger` / `execute` / `extract` / `condition`。
-- **`triggerConfig` 值全部转字符串**：`interval_ms: 60000`、`repeat: true`、`enabled: true` 原来是数字/布尔，而宿主 `TriggerNode.triggerConfig` 是 `Map<String, String>`，模板导入用的 kotlinx.serialization 默认严格解析 → 「从模板新建」会直接解码失败。现已统一写 `"60000"` / `"true"`。
-- 新增 `test/validate_workflow.js`：校验 node.type、triggerConfig 类型、`__type` 一致性、连线端点存在。
-
----
-
-# 随机上线 2.2.7（正式版）
-把 JS 模块整体迁到 TypeScript，并修掉重装包后的引擎报错。
-## 本次更新
-- **TypeScript 迁移**：`config / prompts / holidays / update / time / chat_ids` 六个模块搬进 `ts/packages/on_air_neo/`，`tsc` 编译到 `src/packages/on_air_neo/`；老 JS 文件已删除，调用点全部切到新路径。新增共享类型 `types.ts`（FieldSpec / FormulaConfig / ValidationResult / DateQuietState）与 `globals.d.ts`（complete / Tools / OkHttp）。
-- **修掉 JsEngine already destroyed**：`xy_panel` 的 `onLoad` 轮询从 40 次缩短到 6 次，并在取不到数据时立刻退出；六个面板的 `callTool` 捕获到 `JsEngine already destroyed / Engine destroyed` 时改成可读提示「插件已更新，请返回重进本页」。
-- 版本号 2.2.6 → 2.2.7（manifest / VERSION.txt / package.json / CURRENT_VERSION）。
-
----
-
 # 随机上线 2.2.6（正式版）
-修复面板与控制台显示/保存不一致的问题。
-## 本次修复
+修复面板与控制台显示/保存不一致的问题，并把配置/提示词/节假日/更新等模块迁到 TypeScript。
+## 一、绑定与保存修复
 - **目标对话绑定后仍显示「只用当前对话」**：`link_agent` / `suggest_quiet` 只写 `chat_id`，面板却只读 `chat_ids`。现在 `chat_ids` 为唯一真值，`chat_id` 始终等于 `chat_ids[0]`，两套字段一起写。
 - **保存时报 `Unknown tool parameter`**：`update_formula` 的工具参数声明缺 `chat_ids`、`chat_id`、`quiet_enabled`、`quiet_day_enabled`、`quiet_night_enabled` 及时段字段，宿主按白名单过滤直接拒绝。现已补齐，并加测试防止 UI 调用的字段再漏声明。
 - **`chat_id_source` 未更新**：`link_agent` / `suggest_quiet` 写入后补标 `manual`，面板不再按 auto 渲染。
 - **`update_formula` 返回字段不全**：改为与 `get_formula` 共用 `buildFormulaData`，保存后前端能立刻读到新状态（含 `quiet_day_enabled` 等）。
-- **工具链**：新增 `ts/packages/chat_ids.ts`（tsc 编译到 `src/packages/chat_ids.js`）、`tsconfig.json`、`test/run.js`（11 项回归测试）、`package.json`。
+- **工具链**：新增 `ts/packages/on_air_neo/chat_ids.ts`（tsc 编译到 `src/packages/on_air_neo/chat_ids.js`）、`tsconfig.json`、`test/run.js`（11 项回归测试）、`package.json`。
+## 二、TypeScript 迁移
+- `config / prompts / holidays / update / time / chat_ids` 六个模块搬进 `ts/packages/on_air_neo/`，`tsc` 编译到 `src/packages/on_air_neo/`；老 JS 文件已删除，调用点全部切到新路径。新增共享类型 `types.ts`（FieldSpec / FormulaConfig / ValidationResult / DateQuietState）与 `globals.d.ts`（complete / Tools / OkHttp）。
+## 三、重装后的 JsEngine 报错
+- `xy_panel` 的 `onLoad` 轮询从 40 次缩短到 6 次，并在取不到数据时立刻退出；六个面板的 `callTool` 捕获到 `JsEngine already destroyed / Engine destroyed` 时改成可读提示「插件已更新，请返回重进本页」。
+## 四、工作流模板字段修正
+- **节点补 `type` 字段**：10 个节点原先只有 `__type`，宿主解析先读 `type`；已显式补 `trigger` / `execute` / `extract` / `condition`。
+- **`triggerConfig` 值全部转字符串**：`interval_ms`、`repeat`、`enabled` 原为数字/布尔，而宿主 `triggerConfig` 是 `Map<String, String>`；现有值统一为 `"60000"` / `"true"`。
+- 新增 `test/validate_workflow.js`：校验 node.type、triggerConfig 类型、`__type` 一致性、连线端点存在。
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "name": "on_air",
-  "version": "2.2.8",
+  "version": "2.2.6",
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
