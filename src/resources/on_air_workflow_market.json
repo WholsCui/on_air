@@ -8,10 +8,11 @@
       "name": "手动触发1号链",
       "description": "手动触发，立即跑一次运行态掷骰流程",
       "position": {
-        "x": -900.0,
-        "y": 360.0
+        "x": -900,
+        "y": 360
       },
-      "triggerType": "manual"
+      "triggerType": "manual",
+      "type": "trigger"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.TriggerNode",
@@ -19,16 +20,17 @@
       "name": "1号链·每分钟掷骰",
       "description": "运行态掷骰主链，每分钟触发一次。频率可改 interval_ms。",
       "position": {
-        "x": -900.0,
-        "y": 60.0
+        "x": -900,
+        "y": 60
       },
       "triggerType": "schedule",
       "triggerConfig": {
         "schedule_type": "interval",
-        "interval_ms": 60000,
-        "repeat": true,
-        "enabled": true
-      }
+        "interval_ms": "60000",
+        "repeat": "true",
+        "enabled": "true"
+      },
+      "type": "trigger"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
@@ -36,10 +38,11 @@
       "name": "x累加1",
       "description": "运行态每分钟把 x 累加 1（冷却不再由这里解除）",
       "position": {
-        "x": -450.0,
-        "y": 60.0
+        "x": -450,
+        "y": 60
       },
-      "actionType": "on_air:increment_x"
+      "actionType": "on_air:increment_x",
+      "type": "execute"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
@@ -47,10 +50,11 @@
       "name": "掷骰·命中才发消息",
       "description": "运行态核心：按 y 掷骰，命中才真正发主动消息(未命中静默)，含冷却判断。连续命中累加计数，联动温柔巡检。",
       "position": {
-        "x": 0.0,
-        "y": 60.0
+        "x": 0,
+        "y": 60
       },
-      "actionType": "on_air:maybe_awake"
+      "actionType": "on_air:maybe_awake",
+      "type": "execute"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.TriggerNode",
@@ -58,16 +62,17 @@
       "name": "3号链·每15分钟查日志",
       "description": "空闲态查用户是否沉默，每15分钟触发。频率可改 interval_ms。",
       "position": {
-        "x": -900.0,
-        "y": 320.0
+        "x": -900,
+        "y": 320
       },
       "triggerType": "schedule",
       "triggerConfig": {
         "schedule_type": "interval",
-        "interval_ms": 900000,
-        "repeat": true,
-        "enabled": true
-      }
+        "interval_ms": "900000",
+        "repeat": "true",
+        "enabled": "true"
+      },
+      "type": "trigger"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
@@ -75,11 +80,12 @@
       "name": "查用户最后一次说话时间",
       "description": "查日志判断用户是否沉默超过阈值(10分钟窗口)，用户回复则计数清零",
       "position": {
-        "x": -450.0,
-        "y": 320.0
+        "x": -450,
+        "y": 320
       },
       "actionType": "on_air:check_activity",
-      "actionConfig": {}
+      "actionConfig": {},
+      "type": "execute"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ExtractNode",
@@ -87,15 +93,16 @@
       "name": "提取沉默标志(字符串)",
       "description": "从 check_activity 输出中提取 data.silent_str",
       "position": {
-        "x": -180.0,
-        "y": 320.0
+        "x": -180,
+        "y": 320
       },
       "source": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
         "nodeId": "n3_check"
       },
       "mode": "JSON",
-      "expression": "data.silent_str"
+      "expression": "data.silent_str",
+      "type": "extract"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ConditionNode",
@@ -103,8 +110,8 @@
       "name": "判断用户是否沉默",
       "description": "silent_str 为 true 才进入运行态",
       "position": {
-        "x": 0.0,
-        "y": 320.0
+        "x": 0,
+        "y": 320
       },
       "left": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
@@ -113,7 +120,8 @@
       "right": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
         "value": "true"
-      }
+      },
+      "type": "condition"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
@@ -121,10 +129,11 @@
       "name": "若沉默则进入运行态",
       "description": "用户沉默超阈值，进入运行态并启动 x 累加",
       "position": {
-        "x": 450.0,
-        "y": 320.0
+        "x": 450,
+        "y": 320
       },
-      "actionType": "on_air:enter_running"
+      "actionType": "on_air:enter_running",
+      "type": "execute"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
@@ -132,10 +141,11 @@
       "name": "手动触发·进入运行态",
       "description": "手动触发时先把 running 置为 true，否则后面的掷骰会因空闲态空转",
       "position": {
-        "x": -675.0,
-        "y": 360.0
+        "x": -675,
+        "y": 360
       },
-      "actionType": "on_air:enter_running"
+      "actionType": "on_air:enter_running",
+      "type": "execute"
     }
   ],
   "connections": [
