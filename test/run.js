@@ -10,7 +10,7 @@ var path = require("path");
 var assert = require("assert");
 
 var root = path.join(__dirname, "..");
-var CID = require(path.join(root, "src/packages/chat_ids.js"));
+var CID = require(path.join(root, "src/packages/on_air_neo/chat_ids.js"));
 
 var pass = 0, fail = 0;
 function t(name, fn) {

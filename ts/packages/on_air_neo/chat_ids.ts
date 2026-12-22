@@ -6,7 +6,7 @@
  *   - 面板/控制台/发送通道只读 chat_ids → 面板显示“只用当前对话”；
  *   - 本模块把两者统一：chat_ids 为真值，chat_id 始终 = chat_ids[0]（兼容旧数据）。
  *
- * 编译：npx tsc -p tsconfig.json  →  src/packages/chat_ids.js
+ * 编译：npx tsc -p tsconfig.json  →  src/packages/on_air_neo/chat_ids.js
  */
 
 export interface FormulaChatFields {

@@ -36,7 +36,10 @@ function Screen(ctx) {
             }
             return res;
         } catch (e) {
-            return { success: false, message: String((e && e.message) || e) };
+            var em = String((e && e.message) || e);
+            // v2.2.6：引擎被销毁（重装包/页面关闭后）给可读提示
+            if (/JsEngine already destroyed|Engine destroyed/i.test(em)) em = "插件已更新，请返回重进本页";
+            return { success: false, message: em };
         }
     }
     /*

@@ -1,3 +1,12 @@
+# 随机上线 2.2.7（正式版）
+把 JS 模块整体迁到 TypeScript，并修掉重装包后的引擎报错。
+## 本次更新
+- **TypeScript 迁移**：`config / prompts / holidays / update / time / chat_ids` 六个模块搬进 `ts/packages/on_air_neo/`，`tsc` 编译到 `src/packages/on_air_neo/`；老 JS 文件已删除，调用点全部切到新路径。新增共享类型 `types.ts`（FieldSpec / FormulaConfig / ValidationResult / DateQuietState）与 `globals.d.ts`（complete / Tools / OkHttp）。
+- **修掉 JsEngine already destroyed**：`xy_panel` 的 `onLoad` 轮询从 40 次缩短到 6 次，并在取不到数据时立刻退出；六个面板的 `callTool` 捕获到 `JsEngine already destroyed / Engine destroyed` 时改成可读提示「插件已更新，请返回重进本页」。
+- 版本号 2.2.6 → 2.2.7（manifest / VERSION.txt / package.json / CURRENT_VERSION）。
+
+---
+
 # 随机上线 2.2.6（正式版）
 修复面板与控制台显示/保存不一致的问题。
 ## 本次修复

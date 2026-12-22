@@ -1,14 +1,16 @@
 /*
- * on_air_config.js — 字段规格表 + 默认公式 + 按规格校验
- * v2.2.2+1：从 on_air.js 拆出
- * 无外部依赖：纯数据 + 纯函数
+ * on_air_neo/config.ts — 字段规格表 + 默认公式 + 按规格校验（TS 迁移版）
+ * 由 src/packages/on_air_config.js (v2.2.6) 迁移而来，行为保持一致。
+ * 编译：npx tsc -p tsconfig.json  →  src/packages/on_air_neo/config.js
  */
+import type { FieldSpec, FormulaConfig, ValidationResult } from "./types";
+
 // ============ 默认公式参数 ============
 // ===== v2.1.0：字段规格表 FIELD_SPEC =====
 // 目的：一个字段的「类型 / 分组 / 面板标签 / 占位符 / 顺序」只在这里定义一次。
 // 默认值仍以 DEFAULT_FORMULA 为唯一来源（不在这里重复，避免两处打架）。
 // 后续新增字段：SPEC 加一行 + get/update 自动遍历，不再手抄 4 遍。
-var FIELD_SPEC = {
+export const FIELD_SPEC: Record<string, FieldSpec> = {
     // ---- 公式 ----
     a: { type: "number", group: "formula", label: "a 线性系数", min: 0, order: 1 },
     b: { type: "number", group: "formula", label: "b 幂项系数", min: 0, order: 2 },
@@ -56,7 +58,7 @@ var FIELD_SPEC = {
 };
 
 // 按 SPEC 取某个分组下、按 order 排序的字段名
-function specKeysOfGroup(group) {
+export function specKeysOfGroup(group: string): string[] {
     var arr = [];
     for (var k in FIELD_SPEC) {
         if (FIELD_SPEC[k].group === group) arr.push(k);
@@ -65,7 +67,7 @@ function specKeysOfGroup(group) {
     return arr;
 }
 
-var DEFAULT_FORMULA = {
+export const DEFAULT_FORMULA: FormulaConfig = {
     a: 0.007078203,                 // 线性系数：f = a*x + b*x^c
     b: 6.00914e-07,                 // 幂项系数：f = a*x + b*x^c
     c: 3.15168,                     // 幂指数：f = a*x + b*x^c
@@ -149,7 +151,7 @@ quiet_enabled: false,           // 静默总开关：true=启用静默时段
     holiday_fetch_date: ""           // 上次联网拉取节假日的日期 YYYY-MM-DD（每天12点后只拉一次，防重复）
 };
 // ===== v2.1.0：按 FIELD_SPEC 做类型校验/转换（新增字段自动生效）=====
-function validateBySpec(key, spec, raw) {
+export function validateBySpec(key: string, spec: FieldSpec, raw: any): ValidationResult {
     var t = spec.type;
     if (t === "number") {
         var n = parseFloat(raw);
@@ -190,9 +192,3 @@ function validateBySpec(key, spec, raw) {
     if (t === "string") return { ok: true, value: String(raw) };
     return { ok: false, msg: key + " 类型不支持" };
 }
-module.exports = {
-    FIELD_SPEC: FIELD_SPEC,
-    specKeysOfGroup: specKeysOfGroup,
-    DEFAULT_FORMULA: DEFAULT_FORMULA,
-    validateBySpec: validateBySpec
-};

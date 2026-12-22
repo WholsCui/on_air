@@ -2,7 +2,9 @@
 
 [English](README.en.md)
 
-> **当前发布状态**：**2.2.6（正式版）**。修复目标对话绑定后控制台仍显示「只用当前对话」、面板点选对话/免打扰开关保存时报「Unknown tool parameter」、以及 `update_formula` 返回字段缺项的问题；`chat_ids` 成为唯一真值，`chat_id` 仅作兼容别名。
+> **当前发布状态**：**2.2.7（正式版）**。把 config / prompts / holidays / update / time / chat_ids 六个模块整体迁到 TypeScript（`ts/packages/on_air_neo/` → 编译到 `src/packages/on_air_neo/`）；修掉「重装包后旧面板仍派发 → JsEngine already destroyed」的连串报错（缩短 onLoad 轮询 + 友好提示）。
+>
+> 2.2.6 修复目标对话绑定后控制台仍显示「只用当前对话」、面板点选对话/免打扰开关保存时报「Unknown tool parameter」、以及 `update_formula` 返回字段缺项的问题；`chat_ids` 成为唯一真值，`chat_id` 仅作兼容别名。
 >
 > 2.2.5 无功能变化，只为上架市场：统一版本声明格式、移除包内一段误带的来源标记（市场判定为「仓库内容不合规」）。顺带修复配置文件原子写入与版本比较的预发布后缀处理。
 >
@@ -56,10 +58,17 @@ src/
   main.js                          # 入口
   manifest.json                    # 工具包清单
   packages/on_air.js               # 核心逻辑（工具实现）
-  packages/chat_ids.js             # 目标对话字段归一化（由 ts/packages/chat_ids.ts 编译）
+  packages/on_air_chat.js          # 平台消息读写 / 发送通道（JS）
+  packages/on_air_neo/             # TypeScript 迁移产物（由 ts/ 编译而来）
+    config.js                      #   字段规格表 + 默认公式 + 校验
+    prompts.js                     #   提示词取值 / 占位符 / 场景话术
+    holidays.js                    #   日历 / 节假日判断 + 联网拉取
+    update.js                      #   更新检测与下载
+    time.js                        #   时间 / 时段工具
+    chat_ids.js                    #   目标对话字段归一化
   ui/xy_panel.ui.js                # 侧边栏面板（另有 params/prompt/quiet/dates/console 五个子页）
   resources/on_air_workflow_market.json  # 工作流模板
-ts/packages/chat_ids.ts            # TypeScript 源（v2.2.6 起）
+ts/packages/on_air_neo/*.ts        # TypeScript 源（v2.2.7 起整体迁移）
 tsconfig.json                      # tsc 配置：ts/ → src/
 test/run.js                        # 回归测试（node test/run.js）
 formula.example.json               # 配置示例（复制为 formula.json 使用）

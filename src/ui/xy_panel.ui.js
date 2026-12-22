@@ -227,7 +227,11 @@ function Screen(ctx) {
       var raw = await ctx.callTool(toolName, params || {});
       return parseResult(raw);
     } catch (e) {
-      return { success: false, message: String(e && e.message || e) };
+      var em = String(e && e.message || e);
+      var engineGone = /JsEngine already destroyed|Engine destroyed/i.test(em);
+      // v2.2.6：引擎被销毁（重装包/页面关闭后）不再抛出，给一句可读提示
+      if (engineGone) em = "插件已更新，请返回重进本页";
+      return { success: false, message: em, engineGone: engineGone };
     }
   }
 
@@ -753,10 +757,14 @@ function Screen(ctx) {
       await initOnce();
       await checkUpdateUI();
       // v2.2.2：compose_dsl 的异步 setState 不触发重绘，必须在 onLoad（action 分发期）内周期刷新
-      // 时长覆盖「进子页再手势返回」的常见间隔：3 秒 × 200 次 ≈ 10 分钟
-      for (var __qi = 0; __qi < 40; __qi++) {
+      // v2.2.6：页面被销毁后旧循环仍会在 dead engine 上派发，连报 JsEngine already destroyed。
+      // 缩短到 6 次（18 秒），并且拿不到数据就立刻退出。
+      for (var __qi = 0; __qi < 6; __qi++) {
         await sleepMs(3000);
-        try { await refresh(); } catch (eQ) { }
+        try {
+          var __rr = await refresh();
+          if (!__rr || (!__rr.st && !__rr.fm)) break;
+        } catch (eQ) { }
       }
     },
     fillMaxSize: true,
