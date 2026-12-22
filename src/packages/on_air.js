@@ -267,7 +267,7 @@ function inTimeRange(curMin, startMin, endMin) {
 }
 
 // ============ 日历/节假日判断与拉取（已拆到 on_air_holidays.js）============
-var createHolidaysModule = require("./on_air_neo/holidays.js");
+var createHolidaysModule = require("./on_air_neo/holidays.js").createHolidaysModule;
 var HOL = createHolidaysModule({
     createHttpClient: createHttpClient,
     loadFormula: loadFormula,
@@ -375,7 +375,7 @@ async function saveState(state) {
 }
 
 // ===== v1.9.0 提示词取值 / 占位符替换（已拆到 on_air_prompts.js）=====
-var createPromptsModule = require("./on_air_neo/prompts.js");
+var createPromptsModule = require("./on_air_neo/prompts.js").createPromptsModule;
 var PRM = createPromptsModule({ DEFAULT_FORMULA: DEFAULT_FORMULA });
 var PROMPT_KEYS = PRM.PROMPT_KEYS;
 var pickPrompt = PRM.pickPrompt, fillPrompt = PRM.fillPrompt;
@@ -521,7 +521,7 @@ function createHttpClient(timeoutMs) {
 }
 
 // ==================== 更新检测与下载（已拆到 on_air_update.js）====================
-var createUpdateModule = require("./on_air_neo/update.js");
+var createUpdateModule = require("./on_air_neo/update.js").createUpdateModule;
 var UPD = createUpdateModule({
     createHttpClient: createHttpClient,
     loadState: loadState,
