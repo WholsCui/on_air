@@ -2,7 +2,7 @@
 /*
  * on_air_neo/time.ts — 时间/时段工具（TS 迁移版）
  * 从 src/packages/on_air.js 顶部的时间工具迁出。
- * 编译：npx tsc -p tsconfig.json → src/packages/on_air_neo/time.js
+ * 原 TypeScript 源已删除，此文件为当前唯一实现。对应旧源：ts/packages/on_air_neo/time.ts
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.localTime = localTime;

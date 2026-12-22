@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-> **当前发布状态**：**2.2.6（正式版）**。修复目标对话绑定后控制台仍显示「只用当前对话」、面板点选对话/免打扰开关保存时报「Unknown tool parameter」、以及 `update_formula` 返回字段缺项的问题；`chat_ids` 成为唯一真值，`chat_id` 仅作兼容别名。同时把 config / prompts / holidays / update / time / chat_ids 六个模块迁到 TypeScript（`ts/packages/on_air_neo/` → `src/packages/on_air_neo/`），并修掉重装包后旧面板仍派发导致的 `JsEngine already destroyed` 连串报错、修正工作流模板字段类型。
+> **当前发布状态**：**2.2.6（正式版）**。修复目标对话绑定后控制台仍显示「只用当前对话」、面板点选对话/免打扰开关保存时报「Unknown tool parameter」、以及 `update_formula` 返回字段缺项的问题；`chat_ids` 成为唯一真值，`chat_id` 仅作兼容别名。同时把 config / prompts / holidays / update / time / chat_ids 六个模块拆到 `src/packages/on_air_neo/`，并修掉重装包后旧面板仍派发导致的 `JsEngine already destroyed` 连串报错、修正工作流模板字段类型。
 >
 > 2.2.5 无功能变化，只为上架市场：统一版本声明格式、移除包内一段误带的来源标记（市场判定为「仓库内容不合规」）。顺带修复配置文件原子写入与版本比较的预发布后缀处理。
 >
@@ -61,7 +61,7 @@ src/                               # 插件本体（宿主实际加载的目录�
   VERSION.txt                      # 版本号
   packages/on_air.js               # 核心逻辑（工具实现）
   packages/on_air_chat.js          # 平台消息读写 / 发送通道（JS）
-  packages/on_air_neo/             # TypeScript 迁移产物（由 ts/ 编译而来）
+  packages/on_air_neo/             # 拆分出来的 6 个子模块（纯 JS，无构建步）
     config.js                      #   字段规格表 + 默认公式 + 校验
     prompts.js                     #   提示词取值 / 占位符 / 场景话术
     holidays.js                    #   日历 / 节假日判断 + 联网拉取
@@ -70,8 +70,6 @@ src/                               # 插件本体（宿主实际加载的目录�
     chat_ids.js                    #   目标对话字段归一化
   ui/xy_panel.ui.js                # 侧边栏面板（另有 params/prompt/quiet/dates/console 五个子页）
   resources/on_air_workflow_market.json  # 工作流模板
-ts/packages/on_air_neo/*.ts        # TypeScript 源（v2.2.6 起整体迁移）
-tsconfig.json                      # tsc 配置：ts/ → src/
 test/run.js                        # 回归测试（node test/run.js）
 test/validate_workflow.js          # 工作流模板校验（node test/validate_workflow.js）
 tools/build_release.js             # 打包脚本：src/ → release/*.toolpkg
@@ -79,14 +77,11 @@ release/                           # 打包产物（com.operit.on_air-<版>.tool
 LICENSE                            # 许可证
 ```
 
-构建与测试：
+不需要安装任何依赖，节点直接跑脚本：
 
 ```
-npm install
-npm run build         # tsc 编译 ts/ → src/，再打包 release/*.toolpkg
-npm run build:ts      # 只编译 TypeScript
-npm run build:release # 只打包 src/ → release/*.toolpkg
-npm test              # 跑回归测试 + 工作流模板校验
+npm run build   # 打包 src/ → release/com.operit.on_air-<版本>.toolpkg
+npm test        # 回归测试 + 工作流模板校验
 ```
 
 ## 安装

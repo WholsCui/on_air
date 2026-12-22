@@ -59,11 +59,9 @@ src/                               # the plugin itself (what the host loads)
   VERSION.txt                      # version
   packages/on_air.js               # core logic (tool implementation)
   packages/on_air_chat.js          # chat read/write + send channel (JS)
-  packages/on_air_neo/             # TypeScript build output (from ts/)
+  packages/on_air_neo/             # 6 split sub-modules (plain JS, no build step)
   ui/xy_panel.ui.js                # sidebar panel (+ params/prompt/quiet/dates/console sub-pages)
   resources/on_air_workflow_market.json  # workflow template
-ts/packages/on_air_neo/*.ts        # TypeScript sources (since v2.2.6)
-tsconfig.json                      # tsc config: ts/ → src/
 test/run.js                        # regression tests (node test/run.js)
 test/validate_workflow.js          # workflow template validation
 tools/build_release.js             # packaging: src/ → release/*.toolpkg
@@ -71,14 +69,11 @@ release/                           # packaged artifacts (com.operit.on_air-<ver>
 LICENSE                            # license
 ```
 
-Build and test:
+No dependencies to install; just run the scripts with node:
 
 ```
-npm install
-npm run build          # tsc ts/ → src/, then package release/*.toolpkg
-npm run build:ts       # TypeScript only
-npm run build:release  # packaging only
-npm test               # regression tests + workflow template check
+npm run build   # package src/ → release/com.operit.on_air-<version>.toolpkg
+npm test        # regression tests + workflow template check
 ```
 
 ## Installation

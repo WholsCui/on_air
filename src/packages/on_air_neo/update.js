@@ -2,7 +2,7 @@
 /*
  * on_air_neo/update.ts — 更新检测与下载（TS 迁移版）
  * 由 src/packages/on_air_update.js (v2.2.6) 迁移而来，行为保持一致。
- * 编译：npx tsc -p tsconfig.json → src/packages/on_air_neo/update.js
+ * 原 TypeScript 源已删除，此文件为当前唯一实现。对应旧源：ts/packages/on_air_neo/update.ts
  *
  * 依赖由主文件注入：createHttpClient / loadState / saveState / loadFormula / saveFormula
  * 宿主全局：Tools / OkHttp / complete

@@ -234,7 +234,7 @@ var CFG = require("./on_air_neo/config.js");
 var FIELD_SPEC = CFG.FIELD_SPEC;
 var specKeysOfGroup = CFG.specKeysOfGroup;
 var DEFAULT_FORMULA = CFG.DEFAULT_FORMULA;
-// ============ v2.2.6：目标对话字段归一化（tsc 编译产物 chat_ids.js）============
+// ============ v2.2.6：目标对话字段归一化（on_air_neo/chat_ids.js）============
 var CID = require("./on_air_neo/chat_ids.js");
 var effectiveChatIds = CID.effectiveChatIds;
 var syncChatFields = CID.syncChatFields;

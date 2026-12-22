@@ -3,12 +3,7 @@
   "version": "2.2.6",
   "private": true,
   "scripts": {
-    "build:ts": "tsc -p tsconfig.json",
-    "build:release": "node tools/build_release.js",
-    "build": "tsc -p tsconfig.json && node tools/build_release.js",
+    "build": "node tools/build_release.js",
     "test": "node test/run.js && node test/validate_workflow.js"
-  },
-  "devDependencies": {
-    "typescript": "^5.9.3"
   }
 }
