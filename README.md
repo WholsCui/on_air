@@ -50,11 +50,10 @@
 ## 目录结构
 
 ```
-github/                            # 仓库文档（GitHub 侧）
-  README.md                        # 中文说明（本文件）
-  README.en.md                     # 英文说明
-  RELEASE_NOTES.md                 # 更新日志
-  formula.example.json             # 配置示例（复制为 formula.json 使用）
+README.md                          # 中文说明（本文件）
+README.en.md                       # 英文说明
+RELEASE_NOTES.md                   # 更新日志
+formula.example.json               # 配置示例（复制为 formula.json 使用）
 src/                               # 插件本体（宿主实际加载的目录）
   main.js                          # 入口
   manifest.json                    # 工具包清单

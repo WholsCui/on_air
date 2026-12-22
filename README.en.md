@@ -48,11 +48,10 @@
 ## Directory Layout
 
 ```
-github/                            # repository docs (GitHub side)
-  README.md                        # Chinese readme
-  README.en.md                     # this file
-  RELEASE_NOTES.md                 # changelog
-  formula.example.json             # config example (copy to formula.json)
+README.md                          # Chinese readme
+README.en.md                       # this file
+RELEASE_NOTES.md                   # changelog
+formula.example.json               # config example (copy to formula.json)
 src/                               # the plugin itself (what the host loads)
   main.js                          # entry
   manifest.json                    # toolpkg manifest
