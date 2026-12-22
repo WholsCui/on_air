@@ -50,9 +50,15 @@
 ## 目录结构
 
 ```
-src/
+github/                            # 仓库文档（GitHub 侧）
+  README.md                        # 中文说明（本文件）
+  README.en.md                     # 英文说明
+  RELEASE_NOTES.md                 # 更新日志
+  formula.example.json             # 配置示例（复制为 formula.json 使用）
+src/                               # 插件本体（宿主实际加载的目录）
   main.js                          # 入口
   manifest.json                    # 工具包清单
+  VERSION.txt                      # 版本号
   packages/on_air.js               # 核心逻辑（工具实现）
   packages/on_air_chat.js          # 平台消息读写 / 发送通道（JS）
   packages/on_air_neo/             # TypeScript 迁移产物（由 ts/ 编译而来）
@@ -67,22 +73,27 @@ src/
 ts/packages/on_air_neo/*.ts        # TypeScript 源（v2.2.6 起整体迁移）
 tsconfig.json                      # tsc 配置：ts/ → src/
 test/run.js                        # 回归测试（node test/run.js）
-formula.example.json               # 配置示例（复制为 formula.json 使用）
+test/validate_workflow.js          # 工作流模板校验（node test/validate_workflow.js）
+tools/build_release.js             # 打包脚本：src/ → release/*.toolpkg
+release/                           # 打包产物（com.operit.on_air-<版>.toolpkg）
+LICENSE                            # 许可证
 ```
 
 构建与测试：
 
 ```
 npm install
-npm run build   # tsc -p tsconfig.json，把 ts/ 编译到 src/
-npm test        # node test/run.js
+npm run build         # tsc 编译 ts/ → src/，再打包 release/*.toolpkg
+npm run build:ts      # 只编译 TypeScript
+npm run build:release # 只打包 src/ → release/*.toolpkg
+npm test              # 跑回归测试 + 工作流模板校验
 ```
 
 ## 安装
 
-1. 把整个目录放到设备上的 Operit AI 插件目录 `/sdcard/Download/Operit/plugins/on_air/`
-2. 在 Operit AI 应用内用"调试烧录"功能安装 `src/manifest.json`（或把打包好的 `.toolpkg` 导入外部包目录）
-3. 导入 `resources/on_air_workflow_market.json` 提供的工作流（三条链）
+1. 用 `release/com.operit.on_air-<版本>.toolpkg` 直接导入（包管理 → 导入），或把 `src/` 整个目录放到设备上的 Operit AI 插件目录 `/sdcard/Download/Operit/plugins/on_air/`
+2. 在 Operit AI 应用内用"调试烧录"功能安装 `src/manifest.json`
+3. 导入 `src/resources/on_air_workflow_market.json` 提供的工作流（三条链）
 4. 在侧边栏面板打开"随机上线"，按需修改参数
 
 ## 配置（formula.json）

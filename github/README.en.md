@@ -48,20 +48,44 @@
 ## Directory Layout
 
 ```
-src/
+github/                            # repository docs (GitHub side)
+  README.md                        # Chinese readme
+  README.en.md                     # this file
+  RELEASE_NOTES.md                 # changelog
+  formula.example.json             # config example (copy to formula.json)
+src/                               # the plugin itself (what the host loads)
   main.js                          # entry
   manifest.json                    # toolpkg manifest
+  VERSION.txt                      # version
   packages/on_air.js               # core logic (tool implementation)
-  ui/xy_panel/index.ui.js          # sidebar panel
+  packages/on_air_chat.js          # chat read/write + send channel (JS)
+  packages/on_air_neo/             # TypeScript build output (from ts/)
+  ui/xy_panel.ui.js                # sidebar panel (+ params/prompt/quiet/dates/console sub-pages)
   resources/on_air_workflow_market.json  # workflow template
-formula.example.json               # config example (copy to formula.json)
+ts/packages/on_air_neo/*.ts        # TypeScript sources (since v2.2.6)
+tsconfig.json                      # tsc config: ts/ → src/
+test/run.js                        # regression tests (node test/run.js)
+test/validate_workflow.js          # workflow template validation
+tools/build_release.js             # packaging: src/ → release/*.toolpkg
+release/                           # packaged artifacts (com.operit.on_air-<ver>.toolpkg)
+LICENSE                            # license
+```
+
+Build and test:
+
+```
+npm install
+npm run build          # tsc ts/ → src/, then package release/*.toolpkg
+npm run build:ts       # TypeScript only
+npm run build:release  # packaging only
+npm test               # regression tests + workflow template check
 ```
 
 ## Installation
 
-1. Place the whole directory into the Operit AI plugin dir on the device: `/sdcard/Download/Operit/plugins/on_air/`
-2. In the Operit AI app, use "debug burn" to install `src/manifest.json` (or import a packaged `.toolpkg` into the external package dir)
-3. Import the workflows (three chains) provided by `resources/on_air_workflow_market.json`
+1. Import `release/com.operit.on_air-<ver>.toolpkg` (package manager → import), or copy `src/` to `/sdcard/Download/Operit/plugins/on_air/`
+2. In the Operit AI app, use "debug burn" to install `src/manifest.json`
+3. Import the workflows (three chains) provided by `src/resources/on_air_workflow_market.json`
 4. Open "On Air" in the sidebar panel and tweak parameters as needed
 
 ## Configuration (formula.json)
