@@ -51,10 +51,30 @@ exports.BUILTIN_HOLIDAYS_2026 = (function () {
     }
     return list;
 })();
+// 内置2027年中国法定节假日（放假日期，国务院公布口径）。仅作离线兜底：
+// 联网成功后会被官方数据覆盖；网络失败时也保证2027年节假日静默可用。
+exports.BUILTIN_HOLIDAY_RANGES_2027 = [
+    ["2027-01-01", "2027-01-03"], // 元旦
+    ["2027-02-05", "2027-02-13"], // 春节
+    ["2027-04-03", "2027-04-05"], // 清明节
+    ["2027-05-01", "2027-05-05"], // 劳动节
+    ["2027-06-09", "2027-06-09"], // 端午节
+    ["2027-09-15", "2027-09-15"], // 中秋节
+    ["2027-10-01", "2027-10-07"] // 国庆节
+];
+exports.BUILTIN_HOLIDAYS_2027 = (function () {
+    var list = [];
+    for (var i = 0; i < exports.BUILTIN_HOLIDAY_RANGES_2027.length; i++) {
+        list = list.concat(expandDateRange(exports.BUILTIN_HOLIDAY_RANGES_2027[i][0], exports.BUILTIN_HOLIDAY_RANGES_2027[i][1]));
+    }
+    return list;
+})();
+// 2026 + 2027 合并兜底表
+exports.BUILTIN_HOLIDAYS_ALL = exports.BUILTIN_HOLIDAYS_2026.concat(exports.BUILTIN_HOLIDAYS_2027);
 // 判断某日期是否在节假日列表里
 function isHolidayDate(formula, dateStr) {
     try {
-        var list = (formula && Array.isArray(formula.holiday_dates)) ? formula.holiday_dates : exports.BUILTIN_HOLIDAYS_2026;
+        var list = (formula && Array.isArray(formula.holiday_dates)) ? formula.holiday_dates : exports.BUILTIN_HOLIDAYS_ALL;
         return list.indexOf(dateStr) >= 0;
     }
     catch (e) {
@@ -225,9 +245,9 @@ function createHolidaysModule(deps) {
     // 官方数据 + 内置表合并（官方优先，内置表兜底不丢）
     function mergeWithBuiltin(dates) {
         var merged = dates.slice();
-        for (var i = 0; i < exports.BUILTIN_HOLIDAYS_2026.length; i++) {
-            if (merged.indexOf(exports.BUILTIN_HOLIDAYS_2026[i]) < 0)
-                merged.push(exports.BUILTIN_HOLIDAYS_2026[i]);
+        for (var i = 0; i < exports.BUILTIN_HOLIDAYS_ALL.length; i++) {
+            if (merged.indexOf(exports.BUILTIN_HOLIDAYS_ALL[i]) < 0)
+                merged.push(exports.BUILTIN_HOLIDAYS_ALL[i]);
         }
         return merged;
     }
@@ -248,10 +268,10 @@ function createHolidaysModule(deps) {
                 var dates = await fetchHolidaysAll();
                 if (dates && dates.length) {
                     formula.holiday_dates = mergeWithBuiltin(dates);
+                    formula.holiday_fetch_date = today;
                 }
             }
-            catch (e) { /* 拉取失败不写列表，只记今天已尝试 */ }
-            formula.holiday_fetch_date = today;
+            catch (e) { /* 拉取失败不写列表，不记今天已拉，下次再试 */ }
             await deps.saveFormula(formula);
         }
         catch (e) { /* 全部静默 */ }
@@ -297,6 +317,9 @@ function createHolidaysModule(deps) {
         pad2: pad2, dateStrOf: dateStrOf, todayStr: todayStr, expandDateRange: expandDateRange,
         BUILTIN_HOLIDAY_RANGES_2026: exports.BUILTIN_HOLIDAY_RANGES_2026,
         BUILTIN_HOLIDAYS_2026: exports.BUILTIN_HOLIDAYS_2026,
+        BUILTIN_HOLIDAY_RANGES_2027: exports.BUILTIN_HOLIDAY_RANGES_2027,
+        BUILTIN_HOLIDAYS_2027: exports.BUILTIN_HOLIDAYS_2027,
+        BUILTIN_HOLIDAYS_ALL: exports.BUILTIN_HOLIDAYS_ALL,
         isHolidayDate: isHolidayDate, isWeekendDate: isWeekendDate, isSummerWinterDate: isSummerWinterDate,
         isSpecialDay: isSpecialDay, isDateQuiet: isDateQuiet,
         isQuietTime: function (formula) { return isQuietTime(formula, deps); },

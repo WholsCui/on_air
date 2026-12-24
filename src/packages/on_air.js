@@ -278,7 +278,7 @@ var HOL = createHolidaysModule({
 });
 var pad2 = HOL.pad2, dateStrOf = HOL.dateStrOf, todayStr = HOL.todayStr, expandDateRange = HOL.expandDateRange;
 var BUILTIN_HOLIDAY_RANGES_2026 = HOL.BUILTIN_HOLIDAY_RANGES_2026;
-var BUILTIN_HOLIDAYS_2026 = HOL.BUILTIN_HOLIDAYS_2026;
+var BUILTIN_HOLIDAYS_ALL = HOL.BUILTIN_HOLIDAYS_ALL;
 var isHolidayDate = HOL.isHolidayDate, isWeekendDate = HOL.isWeekendDate, isSummerWinterDate = HOL.isSummerWinterDate;
 var isSpecialDay = HOL.isSpecialDay, isDateQuiet = HOL.isDateQuiet, isQuietTime = HOL.isQuietTime;
 var quietSegmentText = HOL.quietSegmentText;
@@ -449,8 +449,15 @@ async function loadFormula() {
     // ===== 日历与节假日字段（v1.5.8 起 / v1.6.10 起逻辑反转）=====
     // 先保证节假日表（isSpecialDay 判断需要）
     if (!Array.isArray(out.holiday_dates) || out.holiday_dates.length === 0) {
-        // 节假日列表为空时用内置2026年中国法定节假日兜底（联网成功后会被覆盖）
-        out.holiday_dates = BUILTIN_HOLIDAYS_2026.slice();
+        // 节假日列表为空时用内置节假日兜底（2026+2027，联网成功后会被覆盖）
+        out.holiday_dates = BUILTIN_HOLIDAYS_ALL.slice();
+    } else {
+        // 已有列表：先拷一份再补，避免直接改到 DEFAULT_FORMULA 的数组
+        out.holiday_dates = out.holiday_dates.slice();
+        // 把内置表里缺的日期补进去（例如老配置只有2026，这里补上2027）
+        for (var hdi = 0; hdi < BUILTIN_HOLIDAYS_ALL.length; hdi++) {
+            if (out.holiday_dates.indexOf(BUILTIN_HOLIDAYS_ALL[hdi]) < 0) out.holiday_dates.push(BUILTIN_HOLIDAYS_ALL[hdi]);
+        }
     }
     if (!out.quiet_dates || typeof out.quiet_dates !== "object" || Array.isArray(out.quiet_dates)) {
         out.quiet_dates = DEFAULT_FORMULA.quiet_dates;

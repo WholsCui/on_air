@@ -112,5 +112,24 @@ t("buildFormulaData 存在且两边共用", function () {
     var count = (src.match(/buildFormulaData\(/g) || []).length;
     assert.ok(count >= 3, "buildFormulaData 应定义并调用两次，实际 " + count);
 });
+console.log("[4] 节假日表含 2027");
+var HOL = require(path.join(root, "src/packages/on_air_neo/holidays.js"));
+t("内置 2027 有数据且格式合法", function () {
+    assert.ok(HOL.BUILTIN_HOLIDAYS_2027.length > 0, "2027 内置表为空");
+    HOL.BUILTIN_HOLIDAYS_2027.forEach(function (d) {
+        assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(d), "日期格式不对: " + d);
+        assert.ok(d.indexOf("2027-") === 0, "不是 2027 的日期: " + d);
+    });
+});
+t("合并表包含 2026 与 2027", function () {
+    var n26 = HOL.BUILTIN_HOLIDAYS_ALL.filter(function (d) { return d.indexOf("2026-") === 0; }).length;
+    var n27 = HOL.BUILTIN_HOLIDAYS_ALL.filter(function (d) { return d.indexOf("2027-") === 0; }).length;
+    assert.ok(n26 > 0, "缺 2026");
+    assert.ok(n27 > 0, "缺 2027");
+});
+t("isHolidayDate 认 2027 的日期", function () {
+    assert.strictEqual(HOL.isHolidayDate({}, "2027-02-06"), true);
+    assert.strictEqual(HOL.isHolidayDate({}, "2027-03-15"), false);
+});
 console.log("\n" + (fail ? "FAILED " : "PASSED ") + pass + "/" + (pass + fail));
 process.exit(fail ? 1 : 0);
